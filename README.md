@@ -1,0 +1,86 @@
+# XSave - Twitter (X) Video Downloader Chrome Extension
+
+XSave is a lightweight, modern, and beautiful Chrome Extension built using **Manifest V3** that allows you to easily download videos and GIFs from Twitter/X posts directly in your browser. 
+
+The extension resolves high-quality direct MP4 links, offers multiple quality resolutions, and prompts you to choose exactly where to save your download on your system using the native "Save As" file picker.
+
+---
+
+## Features
+
+- **Auto-Detect Active Tweet**: When you open the extension while browsing a tweet on `x.com` or `twitter.com`, it automatically extracts the URL and analyzes it.
+- **Easy Paste & Clear**: paste links directly from your clipboard or clear them with a single click using a dedicated smart action button.
+- **Multiple Qualities**: Fetches and lists all available resolutions (e.g. `720p`, `480p`, `360p`) and bitrates.
+- **Preview Card**: Displays the video's thumbnail, the post author's avatar, display name, handle, and tweet text so you can confirm what you are downloading.
+- **Save As Dialog**: Triggers Chrome's native download manager with a file location dialog, letting you choose the target folder and name the file.
+- **Premium Aesthetics**: Features a sleek glassmorphic dark interface with elegant glowing borders, smooth micro-animations, and animated status badges.
+
+---
+
+## Installation Guide (Developer Mode)
+
+Since this extension is in active development, you can load it as an unpacked extension:
+
+1. **Download/Clone the Repository**:
+   ```bash
+   git clone https://github.com/Tharunkunamalla/Twitter-video-downloaderr.git
+   ```
+2. **Open Extensions Page**:
+   Open Google Chrome and navigate to `chrome://extensions/`.
+3. **Enable Developer Mode**:
+   Toggle the **Developer mode** switch in the top-right corner.
+4. **Load Unpacked**:
+   - Click the **Load unpacked** button in the top-left corner.
+   - Select the `twitter-video-downloader` folder (containing the `manifest.json` file) from your local computer.
+5. **Pin the Extension**:
+   Click the puzzle icon in Chrome's toolbar and pin **XSave (X/Twitter Video Downloader)** for easy access.
+
+---
+
+## File Structure
+
+```text
+twitter-video-downloader/
+├── manifest.json      # Extension config & host permissions
+├── popup.html         # Popup user interface structural layout
+├── popup.css          # Premium stylesheet (glassmorphism, dark-mode, alerts)
+├── popup.js           # Core downloader & API resolver script
+├── README.md          # Project documentation
+└── icons/             # Custom extension assets
+    ├── icon16.png
+    ├── icon48.png
+    └── icon128.png
+```
+
+---
+
+## How It Works Under The Hood
+
+XSave works client-side and does not send any personal data or credentials to external tracking servers:
+
+1. **URL Validation**: When a tweet URL is provided, the extension validates the pattern and extracts the unique 19-digit numerical `Tweet ID`.
+2. **API Token Calculation**: The extension computes a dynamic authentication token using a mathematical mapping:
+   $$\text{Token} = \left(\frac{\text{TweetID}}{10^{15}} \times \pi\right).toString(36).replace(/[0.]/g, '')$$
+3. **Syndication Query**: It queries Twitter/X's public unauthenticated syndication API (`https://cdn.syndication.twimg.com/tweet-result?id=TWEET_ID&token=TOKEN`).
+4. **Media Extraction**: The response is parsed to look for attachments marked as `video` or `animated_gif`. It reads the `variants` list containing available MP4 formats, bitrates, and dimensions.
+5. **Native Download**: Initiates downloading using the Chrome Extensions API:
+   ```javascript
+   chrome.downloads.download({
+     url: selectedVideoUrl,
+     filename: `x-${screenName}-${id}.mp4`,
+     saveAs: true // Opens the "Save As" file picker dialog
+   });
+   ```
+
+---
+
+## Requirements & Support
+
+- **Browser**: Google Chrome, Microsoft Edge, Brave, Opera, or any Chromium-based browser.
+- **Platform support**: Works for all public Twitter/X video and GIF posts. Note that private or age-restricted posts may block access due to the platform's security mechanisms.
+
+---
+
+## License
+
+This project is open-source and available under the [MIT License](LICENSE).
