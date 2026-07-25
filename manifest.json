@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "X/Twitter Video Downloader",
+  "name": "XSave",
   "version": "1.0",
   "description": "Download videos from Twitter/X posts easily in high quality.",
   "permissions": [
