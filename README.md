@@ -37,6 +37,26 @@ Since this extension is in active development, you can load it as an unpacked ex
 
 ---
 
+## How to Use
+
+XSave is designed to be simple and intuitive. You can use it in two ways:
+
+### Method 1: Auto-Detect Active Tweet Video
+1. Open Twitter/X in your browser and click on a tweet post that contains a video or GIF.
+2. Click on the **XSave** extension icon in your browser toolbar.
+3. The extension will automatically detect the tweet URL, fetch the video details, and load the available quality options in the popup interface.
+4. Select your preferred resolution from the dropdown menu and click **Download MP4**.
+5. Choose where to save the file in the dialog prompt.
+
+### Method 2: Manual Link Download
+1. Copy the link of any public tweet containing a video or GIF.
+2. Click on the **XSave** extension icon in your browser toolbar.
+3. Paste the URL inside the text field (or click the **Clipboard** paste shortcut button on the right side of the input field).
+4. Click the **Analyze Video** button.
+5. Choose your video resolution and click **Download MP4**.
+
+---
+
 ## File Structure
 
 ```text
@@ -78,6 +98,17 @@ XSave works client-side and does not send any personal data or credentials to ex
 
 - **Browser**: Google Chrome, Microsoft Edge, Brave, Opera, or any Chromium-based browser.
 - **Platform support**: Works for all public Twitter/X video and GIF posts. Note that private or age-restricted posts may block access due to the platform's security mechanisms.
+
+---
+
+## Contact & Support
+
+If you have any questions, encounter any issues, or want to suggest new features, feel free to reach out:
+
+- **Developer**: Tharun Kunamalla
+- **GitHub**: [Tharunkunamalla](https://github.com/Tharunkunamalla)
+- **Project Repository**: [Twitter-video-downloaderr](https://github.com/Tharunkunamalla/Twitter-video-downloaderr)
+- **For more details**: Contact me directly through my GitHub profile or create an issue in the repository.
 
 ---
 
