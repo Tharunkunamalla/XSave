@@ -96,7 +96,7 @@ XSave works client-side and does not send any personal data or credentials to ex
 
 ## Requirements & Support
 
-- **Browser**: Google Chrome, Microsoft Edge, Brave, Opera, or any Chromium-based browser.
+- **Browser**: Google Chrome, Microsoft Edge, Brave, Comet, Opera, or any Chromium-based browser.
 - **Platform support**: Works for all public Twitter/X video and GIF posts. Note that private or age-restricted posts may block access due to the platform's security mechanisms.
 
 ---
