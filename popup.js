@@ -17,6 +17,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const tweetText = document.getElementById('tweet-text');
   const videoThumbnail = document.getElementById('video-thumbnail');
   const qualitySelect = document.getElementById('quality-select');
+  const downloadsList = document.getElementById('downloads-list');
+  const btnClearHistory = document.getElementById('btn-clear-history');
 
   let resolvedVideos = [];
   let tweetDetails = null;
@@ -24,11 +26,26 @@ document.addEventListener('DOMContentLoaded', () => {
   // Initialize: detect current active tab
   detectActiveTab();
 
+  // Load recent downloads
+  loadRecentDownloads();
+
   // URL Input event listener to change the action button icon (Paste vs Clear)
   tweetUrlInput.addEventListener('input', updateActionButtonIcon);
 
   // Clear or paste on action button click
   btnAction.addEventListener('click', handleActionButtonClick);
+
+  // Clear history button listener
+  btnClearHistory.addEventListener('click', clearDownloadsHistory);
+
+  // Listen for completed downloads to reload list dynamically
+  if (typeof chrome !== 'undefined' && chrome.downloads) {
+    chrome.downloads.onChanged.addListener((delta) => {
+      if (delta.state && delta.state.current === 'complete') {
+        loadRecentDownloads();
+      }
+    });
+  }
 
   // Analyze URL on fetch button click
   btnFetch.addEventListener('click', () => {
@@ -395,5 +412,90 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     
     detectionStatus.classList.remove('hidden');
+  }
+
+  // Load and render recent downloads
+  function loadRecentDownloads() {
+    if (typeof chrome === 'undefined' || !chrome.downloads) {
+      return;
+    }
+
+    // Search for completed downloads
+    chrome.downloads.search({
+      state: 'complete',
+      limit: 20,
+      orderBy: ['-endTime']
+    }, (items) => {
+      // Filter by filenames containing 'x-' and ending with '.mp4' (our extension filenames)
+      const extensionDownloads = items.filter(item => {
+        const filename = item.filename || '';
+        return filename.toLowerCase().includes('x-') && filename.toLowerCase().endsWith('.mp4');
+      });
+
+      if (extensionDownloads.length === 0) {
+        downloadsList.innerHTML = '<div class="no-downloads">No recent downloads found.</div>';
+        return;
+      }
+
+      downloadsList.innerHTML = '';
+      extensionDownloads.forEach(item => {
+        const path = item.filename;
+        const baseName = path.substring(Math.max(path.lastIndexOf('\\'), path.lastIndexOf('/')) + 1);
+
+        const itemEl = document.createElement('div');
+        itemEl.className = 'download-item';
+        itemEl.innerHTML = `
+          <div class="download-item-info">
+            <span class="download-item-name" title="${baseName}">${baseName}</span>
+            <span class="download-item-path" title="${path}">${path}</span>
+          </div>
+          <div class="download-item-actions">
+            <button class="btn-action-small btn-show-folder" data-id="${item.id}" title="Show in folder">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+              </svg>
+            </button>
+          </div>
+        `;
+
+        // Click handler to open containing folder and highlight file
+        itemEl.querySelector('.btn-show-folder').addEventListener('click', (e) => {
+          const downloadId = parseInt(e.currentTarget.getAttribute('data-id'));
+          chrome.downloads.show(downloadId);
+        });
+
+        downloadsList.appendChild(itemEl);
+      });
+    });
+  }
+
+  // Clear extension downloads from shelf history
+  function clearDownloadsHistory() {
+    if (typeof chrome === 'undefined' || !chrome.downloads) return;
+
+    chrome.downloads.search({
+      state: 'complete'
+    }, (items) => {
+      const extensionDownloads = items.filter(item => {
+        const filename = item.filename || '';
+        return filename.toLowerCase().includes('x-') && filename.toLowerCase().endsWith('.mp4');
+      });
+
+      if (extensionDownloads.length === 0) {
+        showStatus('No download history to clear.', 'info');
+        return;
+      }
+
+      let count = 0;
+      extensionDownloads.forEach(item => {
+        chrome.downloads.erase({ id: item.id }, () => {
+          count++;
+          if (count === extensionDownloads.length) {
+            loadRecentDownloads();
+            showStatus('Downloads history cleared.', 'success');
+          }
+        });
+      });
+    });
   }
 });
