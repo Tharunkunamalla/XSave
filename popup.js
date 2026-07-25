@@ -346,7 +346,7 @@ document.addEventListener('DOMContentLoaded', () => {
           console.error(chrome.runtime.lastError);
           showStatus('Download failed to start.', 'warning');
         } else {
-          showStatus('Download started! Select file destination.', 'success');
+          showStatus('Ready. Paste a tweet link to download.', 'ready');
         }
       });
     } else {
@@ -423,14 +423,17 @@ document.addEventListener('DOMContentLoaded', () => {
     // Search for completed downloads
     chrome.downloads.search({
       state: 'complete',
-      limit: 20,
+      limit: 50,
       orderBy: ['-endTime']
     }, (items) => {
       // Filter by filenames containing 'x-' and ending with '.mp4' (our extension filenames)
-      const extensionDownloads = items.filter(item => {
+      let extensionDownloads = items.filter(item => {
         const filename = item.filename || '';
         return filename.toLowerCase().includes('x-') && filename.toLowerCase().endsWith('.mp4');
       });
+
+      // Limit display to only the single latest download
+      extensionDownloads = extensionDownloads.slice(0, 1);
 
       if (extensionDownloads.length === 0) {
         downloadsList.innerHTML = '<div class="no-downloads">No recent downloads found.</div>';
