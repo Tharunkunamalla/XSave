@@ -19,15 +19,27 @@ document.addEventListener('DOMContentLoaded', () => {
   const qualitySelect = document.getElementById('quality-select');
   const downloadsList = document.getElementById('downloads-list');
   const btnClearHistory = document.getElementById('btn-clear-history');
+  const btnSettings = document.getElementById('btn-settings');
 
   let resolvedVideos = [];
   let tweetDetails = null;
+  let userSettings = {
+    autoDownload: false,
+    filenameTemplate: 'x-[username]-[tweet_id]',
+    inPageButton: true
+  };
 
-  // Initialize: detect current active tab
-  detectActiveTab();
-
-  // Load recent downloads
-  loadRecentDownloads();
+  // Load settings from sync storage, then initialize
+  if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.sync) {
+    chrome.storage.sync.get(userSettings, (settings) => {
+      userSettings = settings;
+      detectActiveTab();
+      loadRecentDownloads();
+    });
+  } else {
+    detectActiveTab();
+    loadRecentDownloads();
+  }
 
   // URL Input event listener to change the action button icon (Paste vs Clear)
   tweetUrlInput.addEventListener('input', updateActionButtonIcon);
@@ -37,6 +49,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Clear history button listener
   btnClearHistory.addEventListener('click', clearDownloadsHistory);
+
+  // Open settings page on settings button click
+  if (btnSettings) {
+    btnSettings.addEventListener('click', () => {
+      if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.openOptionsPage) {
+        chrome.runtime.openOptionsPage();
+      } else {
+        window.open('options.html', '_blank');
+      }
+    });
+  }
 
   // Listen for completed downloads to reload list dynamically
   if (typeof chrome !== 'undefined' && chrome.downloads) {
@@ -117,7 +140,7 @@ document.addEventListener('DOMContentLoaded', () => {
           showStatus('X/Twitter post detected!', 'info');
           tweetUrlInput.value = tab.url;
           updateActionButtonIcon();
-          analyzeTweet(tab.url);
+          analyzeTweet(tab.url, true);
         } else {
           showStatus('Ready. Paste a tweet link to download.', 'ready');
         }
@@ -143,7 +166,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // Analyze Tweet
-  async function analyzeTweet(url) {
+  async function analyzeTweet(url, isAutoDetect = false) {
     if (!isTwitterUrl(url)) {
       showError('Invalid URL', 'Please enter a valid Twitter/X post URL (e.g., https://x.com/user/status/123456789).');
       return;
@@ -186,6 +209,17 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       renderPreviewCard();
+
+      // Trigger automatic download if settings permit
+      if (isAutoDetect && userSettings.autoDownload && resolvedVideos.length > 0) {
+        showStatus('Auto-downloading best quality...', 'success');
+        setTimeout(() => {
+          triggerDownload();
+          setTimeout(() => {
+            window.close();
+          }, 1200);
+        }, 300);
+      }
     } catch (err) {
       console.error(err);
       showError('Analysis Failed', err.message || 'An unexpected error occurred while resolving the video.');
@@ -322,6 +356,40 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // Download functionality
+  // Helper to format date for filename: YYYY-MM-DD
+  function getFormattedDate() {
+    const d = new Date();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${d.getFullYear()}-${month}-${day}`;
+  }
+
+  // Helper to get a clean quality label (e.g. 720p)
+  function getCleanResolution(url) {
+    const match = url.match(/\/vid\/(\d+x\d+)\//);
+    if (match) {
+      const res = match[1];
+      const parts = res.split('x');
+      const minDim = Math.min(parseInt(parts[0]), parseInt(parts[1]));
+      return `${minDim}p`;
+    }
+    return 'MP4';
+  }
+
+  // Resolve custom filename based on template
+  function resolveFilename(template, username, tweetId, quality) {
+    let filename = template || 'x-[username]-[tweet_id]';
+    filename = filename.replace(/\[username\]/g, username || 'twitter');
+    filename = filename.replace(/\[tweet_id\]/g, tweetId || '');
+    filename = filename.replace(/\[date\]/g, getFormattedDate());
+    filename = filename.replace(/\[quality\]/g, quality || '');
+    
+    // Sanitize for file system rules
+    filename = filename.replace(/[\\/:*?"<>|]/g, '_');
+    return filename + '.mp4';
+  }
+
+  // Download functionality
   function triggerDownload() {
     const selectedUrl = qualitySelect.value;
     if (!selectedUrl) {
@@ -329,10 +397,10 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
-    // Create a descriptive file name based on username and tweet ID
     const screenName = tweetDetails?.user?.screen_name || 'twitter';
-    const id = tweetDetails?.id_str || Date.now();
-    const filename = `x-${screenName}-${id}.mp4`;
+    const id = tweetDetails?.id_str || Date.now().toString();
+    const cleanRes = getCleanResolution(selectedUrl);
+    const filename = resolveFilename(userSettings.filenameTemplate, screenName, id, cleanRes);
 
     showStatus('Preparing download...', 'info');
 
