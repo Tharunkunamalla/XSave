@@ -1,3 +1,14 @@
+import { 
+  isTwitterUrl, 
+  getTweetId, 
+  getToken, 
+  extractVideos, 
+  getCachedTweet, 
+  cacheTweet, 
+  getCleanResolution, 
+  resolveFilename 
+} from './utils.js';
+
 document.addEventListener('DOMContentLoaded', () => {
   const tweetUrlInput = document.getElementById('tweet-url');
   const btnAction = document.getElementById('btn-action');
@@ -150,82 +161,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  // URL Validation Helpers
-  function isTwitterUrl(url) {
-    return /https?:\/\/(?:www\.)?(?:twitter|x)\.com\/[a-zA-Z0-9_]+\/status\/(\d+)/i.test(url);
-  }
 
-  function getTweetId(url) {
-    const match = url.match(/https?:\/\/(?:www\.)?(?:twitter|x)\.com\/[a-zA-Z0-9_]+\/status\/(\d+)/i);
-    return match ? match[1] : null;
-  }
-
-  // Obfuscated token generation for Twitter Syndication API
-  function getToken(id) {
-    return ((Number(id) / 1e15) * Math.PI).toString(36).replace(/(0+|\.)/g, '');
-  }
-
-  // Caching configuration parameters
-  const CACHE_MAX_ITEMS = 10;
-  const CACHE_EXPIRATION_MS = 10 * 60 * 1000; // 10 minutes
-
-  // Retrieve cached tweet data if valid
-  async function getCachedTweet(tweetId) {
-    return new Promise((resolve) => {
-      if (typeof chrome === 'undefined' || !chrome.storage || !chrome.storage.local) {
-        resolve(null);
-        return;
-      }
-
-      chrome.storage.local.get({ tweetCache: {} }, (result) => {
-        const cache = result.tweetCache || {};
-        const entry = cache[tweetId];
-        if (entry && (Date.now() - entry.timestamp < CACHE_EXPIRATION_MS)) {
-          resolve(entry.data);
-        } else {
-          resolve(null);
-        }
-      });
-    });
-  }
-
-  // Save tweet data to local cache
-  function cacheTweet(tweetId, data) {
-    if (typeof chrome === 'undefined' || !chrome.storage || !chrome.storage.local) {
-      return;
-    }
-
-    chrome.storage.local.get({ tweetCache: {} }, (result) => {
-      const cache = result.tweetCache || {};
-      
-      // Prune expired entries
-      const now = Date.now();
-      for (const id in cache) {
-        if (now - cache[id].timestamp >= CACHE_EXPIRATION_MS) {
-          delete cache[id];
-        }
-      }
-
-      // Add new entry
-      cache[tweetId] = {
-        timestamp: now,
-        data: data
-      };
-
-      // If limit exceeded, delete oldest entry
-      const keys = Object.keys(cache);
-      if (keys.length > CACHE_MAX_ITEMS) {
-        // Sort keys by timestamp ascending
-        keys.sort((a, b) => cache[a].timestamp - cache[b].timestamp);
-        const itemsToRemove = keys.length - CACHE_MAX_ITEMS;
-        for (let i = 0; i < itemsToRemove; i++) {
-          delete cache[keys[i]];
-        }
-      }
-
-      chrome.storage.local.set({ tweetCache: cache });
-    });
-  }
 
   // Analyze Tweet
   async function analyzeTweet(url, isAutoDetect = false) {
@@ -301,71 +237,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  // Extract video URLs from the tweet-result JSON response
-  function extractVideos(data) {
-    const videos = [];
-    
-    // 1. Check mediaDetails (the primary field containing media information)
-    if (data.mediaDetails && Array.isArray(data.mediaDetails)) {
-      for (const media of data.mediaDetails) {
-        if (media.type === 'video' || media.type === 'animated_gif') {
-          const videoInfo = media.video_info || media.videoInfo;
-          if (videoInfo && videoInfo.variants) {
-            for (const variant of videoInfo.variants) {
-              const type = variant.content_type || variant.contentType;
-              const url = variant.url || variant.src;
-              if (type === 'video/mp4' && url) {
-                videos.push({
-                  url: url,
-                  bitrate: variant.bitrate || 0,
-                  contentType: type
-                });
-              }
-            }
-          }
-        }
-      }
-    }
-    
-    // 2. Fallback: check top-level video object
-    if (data.video) {
-      const video = data.video;
-      if (video.variants && Array.isArray(video.variants)) {
-        for (const variant of video.variants) {
-          const type = variant.content_type || variant.contentType || variant.type;
-          const url = variant.url || variant.src;
-          if ((type === 'video/mp4' || type?.includes('mp4')) && url) {
-            videos.push({
-              url: url,
-              bitrate: variant.bitrate || 0,
-              contentType: type
-            });
-          }
-        }
-      } else if (video.url || video.src) {
-        videos.push({
-          url: video.url || video.src,
-          bitrate: 0,
-          contentType: 'video/mp4'
-        });
-      }
-    }
 
-    // Remove duplicate URLs
-    const uniqueVideos = [];
-    const urlsSeen = new Set();
-    for (const v of videos) {
-      if (!urlsSeen.has(v.url)) {
-        urlsSeen.add(v.url);
-        uniqueVideos.push(v);
-      }
-    }
-
-    // Sort by quality: highest bitrate first
-    uniqueVideos.sort((a, b) => b.bitrate - a.bitrate);
-
-    return uniqueVideos;
-  }
 
   // Parse URLs to extract resolution parameters if present (e.g., /vid/720x1280/file.mp4)
   function getResolutionFromUrl(url) {
@@ -428,39 +300,7 @@ document.addEventListener('DOMContentLoaded', () => {
     previewCard.classList.remove('hidden');
   }
 
-  // Download functionality
-  // Helper to format date for filename: YYYY-MM-DD
-  function getFormattedDate() {
-    const d = new Date();
-    const month = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    return `${d.getFullYear()}-${month}-${day}`;
-  }
 
-  // Helper to get a clean quality label (e.g. 720p)
-  function getCleanResolution(url) {
-    const match = url.match(/\/vid\/(\d+x\d+)\//);
-    if (match) {
-      const res = match[1];
-      const parts = res.split('x');
-      const minDim = Math.min(parseInt(parts[0]), parseInt(parts[1]));
-      return `${minDim}p`;
-    }
-    return 'MP4';
-  }
-
-  // Resolve custom filename based on template
-  function resolveFilename(template, username, tweetId, quality) {
-    let filename = template || 'x-[username]-[tweet_id]';
-    filename = filename.replace(/\[username\]/g, username || 'twitter');
-    filename = filename.replace(/\[tweet_id\]/g, tweetId || '');
-    filename = filename.replace(/\[date\]/g, getFormattedDate());
-    filename = filename.replace(/\[quality\]/g, quality || '');
-    
-    // Sanitize for file system rules
-    filename = filename.replace(/[\\/:*?"<>|]/g, '_');
-    return filename + '.mp4';
-  }
 
   // Download functionality
   function triggerDownload() {
