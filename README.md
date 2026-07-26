@@ -8,6 +8,7 @@ The extension resolves high-quality direct MP4 links, offers multiple quality re
 
 ## Features
 
+- **Right-Click Context Menu**: Download videos instantly by right-clicking tweet links or post page backgrounds. Displays status notifications for analysis and download state.
 - **Auto-Detect Active Tweet**: When you open the extension while browsing a tweet on `x.com` or `twitter.com`, it automatically extracts the URL and analyzes it.
 - **Easy Paste & Clear**: paste links directly from your clipboard or clear them with a single click using a dedicated smart action button.
 - **Multiple Qualities**: Fetches and lists all available resolutions (e.g. `720p`, `480p`, `360p`) and bitrates.
@@ -39,7 +40,7 @@ Since this extension is in active development, you can load it as an unpacked ex
 
 ## How to Use
 
-XSave is designed to be simple and intuitive. You can use it in two ways:
+XSave is designed to be simple and intuitive. You can use it in three ways:
 
 ### Method 1: Auto-Detect Active Tweet Video
 1. Open Twitter/X in your browser and click on a tweet post that contains a video or GIF.
@@ -54,6 +55,12 @@ XSave is designed to be simple and intuitive. You can use it in two ways:
 3. Paste the URL inside the text field (or click the **Clipboard** paste shortcut button on the right side of the input field).
 4. Click the **Analyze Video** button.
 5. Choose your video resolution and click **Download MP4**.
+
+### Method 3: Right-Click Context Menu Download
+1. Navigate to X/Twitter and locate any post with a video or GIF.
+2. Right-click on the tweet's timestamp link (or right-click the background if you are viewing the specific tweet's status page).
+3. Select **Download video with XSave** from the context menu.
+4. A system notification will appear confirming that the extension is analyzing the tweet. Once verified, another notification will signal the start of the download, opening Chrome's native "Save As" file dialog.
 
 ---
 

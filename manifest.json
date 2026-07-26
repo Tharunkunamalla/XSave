@@ -5,8 +5,13 @@
   "description": "Download videos from Twitter/X posts easily in high quality.",
   "permissions": [
     "activeTab",
-    "downloads"
+    "downloads",
+    "contextMenus",
+    "notifications"
   ],
+  "background": {
+    "service_worker": "background.js"
+  },
   "host_permissions": [
     "https://cdn.syndication.twimg.com/*",
     "https://*.twitter.com/*",
