@@ -38,7 +38,6 @@ document.addEventListener('DOMContentLoaded', () => {
   let resolvedVideos = [];
   let tweetDetails = null;
   let userSettings = {
-    autoDownload: false,
     filenameTemplate: 'x-[username]-[tweet_id]',
     inPageButton: true
   };
@@ -214,19 +213,12 @@ document.addEventListener('DOMContentLoaded', () => {
     showStatus('X/Twitter post detected!', 'info');
     tweetUrlInput.value = url;
     updateActionButtonIcon();
-    
-    // Auto-detect and resolve if autoDownload is enabled
-    if (userSettings.autoDownload) {
-      analyzeTweet(url, true);
-    } else {
-      analyzeTweet(url, false);
-    }
+    analyzeTweet(url);
   }
 
 
 
-  // Analyze Tweet
-  async function analyzeTweet(url, isAutoDetect = false) {
+  async function analyzeTweet(url) {
     if (!isTwitterUrl(url)) {
       showError('Invalid URL', 'Please enter a valid Twitter/X post URL (e.g., https://x.com/user/status/123456789).');
       return;
@@ -281,16 +273,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
       renderPreviewCard();
 
-      // Trigger automatic download if settings permit
-      if (isAutoDetect && userSettings.autoDownload && resolvedVideos.length > 0) {
-        showStatus('Auto-downloading best quality...', 'success');
-        setTimeout(() => {
-          triggerDownload();
-          setTimeout(() => {
-            window.close();
-          }, 1200);
-        }, 300);
-      }
     } catch (err) {
       console.error(err);
       let errorTitle = 'Analysis Failed';

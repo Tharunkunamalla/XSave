@@ -1,7 +1,6 @@
 import { getFormattedDate } from './utils.js';
 
 document.addEventListener('DOMContentLoaded', () => {
-  const autoDownloadCheckbox = document.getElementById('auto-download');
   const filenameTemplateInput = document.getElementById('filename-template');
   const inPageButtonCheckbox = document.getElementById('in-page-button');
   const btnSave = document.getElementById('btn-save');
@@ -13,7 +12,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Default values
   const DEFAULTS = {
-    autoDownload: false,
     filenameTemplate: 'x-[username]-[tweet_id]',
     inPageButton: true
   };
@@ -82,14 +80,12 @@ document.addEventListener('DOMContentLoaded', () => {
   function loadSettings() {
     if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.sync) {
       chrome.storage.sync.get(DEFAULTS, (settings) => {
-        autoDownloadCheckbox.checked = settings.autoDownload;
         filenameTemplateInput.value = settings.filenameTemplate;
         inPageButtonCheckbox.checked = settings.inPageButton;
         updateFilenamePreview();
       });
     } else {
       // Fallback for visual preview in local testing
-      autoDownloadCheckbox.checked = DEFAULTS.autoDownload;
       filenameTemplateInput.value = DEFAULTS.filenameTemplate;
       inPageButtonCheckbox.checked = DEFAULTS.inPageButton;
       updateFilenamePreview();
@@ -99,7 +95,6 @@ document.addEventListener('DOMContentLoaded', () => {
   // Save configurations to storage
   function saveSettings() {
     const settings = {
-      autoDownload: autoDownloadCheckbox.checked,
       filenameTemplate: filenameTemplateInput.value.trim() || DEFAULTS.filenameTemplate,
       inPageButton: inPageButtonCheckbox.checked
     };
