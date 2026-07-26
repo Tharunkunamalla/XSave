@@ -174,22 +174,52 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  // Detect active tab and fill the URL if it's Twitter/X
+  // Detect active tab and fill the URL if it's Twitter/X (status or feed)
   function detectActiveTab() {
-    if (typeof chrome !== 'undefined' && chrome.tabs) {
+    if (typeof chrome !== 'undefined' && chrome.tabs && chrome.tabs.query) {
       chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
         const tab = tabs[0];
-        if (tab && tab.url && isTwitterUrl(tab.url)) {
-          showStatus('X/Twitter post detected!', 'info');
-          tweetUrlInput.value = tab.url;
-          updateActionButtonIcon();
-          analyzeTweet(tab.url, true);
-        } else {
-          showStatus('Ready. Paste a tweet link to download.', 'ready');
+        if (tab && tab.url) {
+          const url = tab.url;
+          if (isTwitterUrl(url)) {
+            processDetectedUrl(url);
+          } else if (/https?:\/\/(?:www\.)?(?:twitter|x)\.com/i.test(url)) {
+            // General Twitter/X feed page - inject script to find visible video tweet
+            showStatus('Scanning feed for videos...', 'info');
+            if (chrome.scripting) {
+              chrome.scripting.executeScript({
+                target: { tabId: tab.id },
+                func: findActiveTweetUrlInDOM
+              }, (results) => {
+                if (results && results[0] && results[0].result) {
+                  processDetectedUrl(results[0].result);
+                } else {
+                  showStatus('No visible video tweet detected on screen.', 'info');
+                }
+              });
+            } else {
+              showStatus('Scripting access not available.', 'warning');
+            }
+          } else {
+            showStatus('Ready. Paste a tweet link to download.', 'ready');
+          }
         }
       });
     } else {
       showStatus('Extension environment not fully loaded.', 'warning');
+    }
+  }
+
+  function processDetectedUrl(url) {
+    showStatus('X/Twitter post detected!', 'info');
+    tweetUrlInput.value = url;
+    updateActionButtonIcon();
+    
+    // Auto-detect and resolve if autoDownload is enabled
+    if (userSettings.autoDownload) {
+      analyzeTweet(url, true);
+    } else {
+      analyzeTweet(url, false);
     }
   }
 
@@ -541,3 +571,62 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 });
+
+// Self-contained page DOM querying helper to run on X/Twitter tabs
+function findActiveTweetUrlInDOM() {
+  const articles = Array.from(document.querySelectorAll('article'));
+  let bestArticle = null;
+  let minDistance = Infinity;
+  const centerY = window.innerHeight / 2;
+
+  for (const article of articles) {
+    // Check if the article contains a video element
+    const hasVideo = article.querySelector('video');
+    if (!hasVideo) continue;
+
+    // Get the rect coordinates
+    const rect = article.getBoundingClientRect();
+    // Check if it's visible in viewport
+    if (rect.bottom < 0 || rect.top > window.innerHeight) continue;
+
+    // If a video is playing, that's our best match
+    const video = article.querySelector('video');
+    if (video && !video.paused) {
+      bestArticle = article;
+      break;
+    }
+
+    // Otherwise, find the one closest to the center of the viewport
+    const articleCenter = rect.top + rect.height / 2;
+    const distance = Math.abs(articleCenter - centerY);
+    if (distance < minDistance) {
+      minDistance = distance;
+      bestArticle = article;
+    }
+  }
+
+  if (bestArticle) {
+    // Find status link inside the article
+    const links = Array.from(bestArticle.querySelectorAll('a'));
+    for (const link of links) {
+      if (/\/status\/\d+/i.test(link.href)) {
+        return link.href;
+      }
+    }
+  }
+
+  // Fallback: search visible articles
+  for (const article of articles) {
+    const rect = article.getBoundingClientRect();
+    if (rect.bottom >= 0 && rect.top <= window.innerHeight) {
+      const links = Array.from(article.querySelectorAll('a'));
+      for (const link of links) {
+        if (/\/status\/\d+/i.test(link.href)) {
+          return link.href;
+        }
+      }
+    }
+  }
+
+  return null;
+}
