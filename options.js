@@ -1,3 +1,5 @@
+import { getFormattedDate } from './utils.js';
+
 document.addEventListener('DOMContentLoaded', () => {
   const autoDownloadCheckbox = document.getElementById('auto-download');
   const filenameTemplateInput = document.getElementById('filename-template');
@@ -41,13 +43,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  // Helper: Format today's date as YYYY-MM-DD
-  function getFormattedDate() {
-    const d = new Date();
-    const month = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    return `${d.getFullYear()}-${month}-${day}`;
-  }
+
 
   // Helper: Insert text at cursor position in text field
   function insertTextAtCursor(input, text) {
