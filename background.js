@@ -107,6 +107,39 @@ function showNotification(title, message, isError = false) {
   });
 }
 
+// Helper to format date for filename: YYYY-MM-DD
+function getFormattedDate() {
+  const d = new Date();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${d.getFullYear()}-${month}-${day}`;
+}
+
+// Helper to get a clean quality label (e.g. 720p)
+function getCleanResolution(url) {
+  const match = url.match(/\/vid\/(\d+x\d+)\//);
+  if (match) {
+    const res = match[1];
+    const parts = res.split('x');
+    const minDim = Math.min(parseInt(parts[0]), parseInt(parts[1]));
+    return `${minDim}p`;
+  }
+  return 'MP4';
+}
+
+// Resolve custom filename based on template
+function resolveFilename(template, username, tweetId, quality) {
+  let filename = template || 'x-[username]-[tweet_id]';
+  filename = filename.replace(/\[username\]/g, username || 'twitter');
+  filename = filename.replace(/\[tweet_id\]/g, tweetId || '');
+  filename = filename.replace(/\[date\]/g, getFormattedDate());
+  filename = filename.replace(/\[quality\]/g, quality || '');
+  
+  // Sanitize for file system rules
+  filename = filename.replace(/[\\/:*?"<>|]/g, '_');
+  return filename + '.mp4';
+}
+
 // Download handling logic
 async function handleDownload(url) {
   const tweetId = getTweetId(url);
@@ -143,19 +176,24 @@ async function handleDownload(url) {
     // Always fetch the highest quality variant
     const bestVideo = videos[0];
     const screenName = data.user?.screen_name || "twitter";
-    const filename = `x-${screenName}-${tweetId}.mp4`;
+    const cleanRes = getCleanResolution(bestVideo.url);
 
-    chrome.downloads.download({
-      url: bestVideo.url,
-      filename: filename,
-      saveAs: true
-    }, (downloadId) => {
-      if (chrome.runtime.lastError) {
-        console.error(chrome.runtime.lastError);
-        showNotification("Download Failed", "Could not start the file download.", true);
-      } else {
-        showNotification("Download Started", `Downloading video from @${screenName}...`);
-      }
+    // Fetch the filename template from storage
+    chrome.storage.sync.get({ filenameTemplate: 'x-[username]-[tweet_id]' }, (settings) => {
+      const filename = resolveFilename(settings.filenameTemplate, screenName, tweetId, cleanRes);
+
+      chrome.downloads.download({
+        url: bestVideo.url,
+        filename: filename,
+        saveAs: true
+      }, (downloadId) => {
+        if (chrome.runtime.lastError) {
+          console.error(chrome.runtime.lastError);
+          showNotification("Download Failed", "Could not start the file download.", true);
+        } else {
+          showNotification("Download Started", `Downloading video from @${screenName}...`);
+        }
+      });
     });
 
   } catch (err) {
