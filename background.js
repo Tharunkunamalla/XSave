@@ -106,6 +106,12 @@ async function handleDownload(url) {
 
   } catch (err) {
     console.error("XSave background error:", err);
-    showNotification("XSave Download Error", err.message || "Could not complete the process.", true);
+    let errorMessage = err.message || "Could not complete the process.";
+    if (err.message.includes("404") || err.message.toLowerCase().includes("not found")) {
+      errorMessage = "This post is private, deleted, or contains age-restricted media (API blocked).";
+    } else if (err.message.toLowerCase().includes("deleted") || err.message.toLowerCase().includes("unavailable")) {
+      errorMessage = "This post is deleted or requires login to view restricted media content.";
+    }
+    showNotification("XSave Download Error", errorMessage, true);
   }
 }
