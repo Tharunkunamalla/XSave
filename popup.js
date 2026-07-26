@@ -165,6 +165,68 @@ document.addEventListener('DOMContentLoaded', () => {
     return ((Number(id) / 1e15) * Math.PI).toString(36).replace(/(0+|\.)/g, '');
   }
 
+  // Caching configuration parameters
+  const CACHE_MAX_ITEMS = 10;
+  const CACHE_EXPIRATION_MS = 10 * 60 * 1000; // 10 minutes
+
+  // Retrieve cached tweet data if valid
+  async function getCachedTweet(tweetId) {
+    return new Promise((resolve) => {
+      if (typeof chrome === 'undefined' || !chrome.storage || !chrome.storage.local) {
+        resolve(null);
+        return;
+      }
+
+      chrome.storage.local.get({ tweetCache: {} }, (result) => {
+        const cache = result.tweetCache || {};
+        const entry = cache[tweetId];
+        if (entry && (Date.now() - entry.timestamp < CACHE_EXPIRATION_MS)) {
+          resolve(entry.data);
+        } else {
+          resolve(null);
+        }
+      });
+    });
+  }
+
+  // Save tweet data to local cache
+  function cacheTweet(tweetId, data) {
+    if (typeof chrome === 'undefined' || !chrome.storage || !chrome.storage.local) {
+      return;
+    }
+
+    chrome.storage.local.get({ tweetCache: {} }, (result) => {
+      const cache = result.tweetCache || {};
+      
+      // Prune expired entries
+      const now = Date.now();
+      for (const id in cache) {
+        if (now - cache[id].timestamp >= CACHE_EXPIRATION_MS) {
+          delete cache[id];
+        }
+      }
+
+      // Add new entry
+      cache[tweetId] = {
+        timestamp: now,
+        data: data
+      };
+
+      // If limit exceeded, delete oldest entry
+      const keys = Object.keys(cache);
+      if (keys.length > CACHE_MAX_ITEMS) {
+        // Sort keys by timestamp ascending
+        keys.sort((a, b) => cache[a].timestamp - cache[b].timestamp);
+        const itemsToRemove = keys.length - CACHE_MAX_ITEMS;
+        for (let i = 0; i < itemsToRemove; i++) {
+          delete cache[keys[i]];
+        }
+      }
+
+      chrome.storage.local.set({ tweetCache: cache });
+    });
+  }
+
   // Analyze Tweet
   async function analyzeTweet(url, isAutoDetect = false) {
     if (!isTwitterUrl(url)) {
@@ -182,23 +244,34 @@ document.addEventListener('DOMContentLoaded', () => {
     hideCardAndErrors();
 
     try {
-      const token = getToken(tweetId);
-      const apiUrl = `https://cdn.syndication.twimg.com/tweet-result?id=${tweetId}&token=${token}`;
-      
-      const response = await fetch(apiUrl);
-      if (!response.ok) {
-        if (response.status === 404) {
-          throw new Error('Tweet not found. It might be deleted or from a private account.');
-        } else {
-          throw new Error(`Syndication API returned status ${response.status}`);
-        }
-      }
+      // Check cache first
+      const cachedData = await getCachedTweet(tweetId);
+      let data;
 
-      const data = await response.json();
-      
-      // Check if deleted (Tombstone response)
-      if (data.__typename === 'TweetTombstone') {
-        throw new Error('This post has been deleted or is unavailable.');
+      if (cachedData) {
+        data = cachedData;
+      } else {
+        const token = getToken(tweetId);
+        const apiUrl = `https://cdn.syndication.twimg.com/tweet-result?id=${tweetId}&token=${token}`;
+        
+        const response = await fetch(apiUrl);
+        if (!response.ok) {
+          if (response.status === 404) {
+            throw new Error('Tweet not found. It might be deleted or from a private account.');
+          } else {
+            throw new Error(`Syndication API returned status ${response.status}`);
+          }
+        }
+
+        data = await response.json();
+        
+        // Check if deleted (Tombstone response)
+        if (data.__typename === 'TweetTombstone') {
+          throw new Error('This post has been deleted or is unavailable.');
+        }
+
+        // Cache it
+        cacheTweet(tweetId, data);
       }
 
       tweetDetails = data;
