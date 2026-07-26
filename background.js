@@ -1,3 +1,11 @@
+import { 
+  getTweetId, 
+  getToken, 
+  extractVideos, 
+  getCleanResolution, 
+  resolveFilename 
+} from './utils.js';
+
 // Register Context Menu on Installation
 chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.create({
@@ -25,76 +33,7 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
   }
 });
 
-// URL Parser
-function getTweetId(url) {
-  const match = url.match(/https?:\/\/(?:www\.)?(?:twitter|x)\.com\/[a-zA-Z0-9_]+\/status\/(\d+)/i);
-  return match ? match[1] : null;
-}
 
-// Token computation for Syndication API
-function getToken(id) {
-  return ((Number(id) / 1e15) * Math.PI).toString(36).replace(/(0+|\.)/g, '');
-}
-
-// Video metadata extractor
-function extractVideos(data) {
-  const videos = [];
-  
-  // 1. mediaDetails check
-  if (data.mediaDetails && Array.isArray(data.mediaDetails)) {
-    for (const media of data.mediaDetails) {
-      if (media.type === 'video' || media.type === 'animated_gif') {
-        const videoInfo = media.video_info || media.videoInfo;
-        if (videoInfo && videoInfo.variants) {
-          for (const variant of videoInfo.variants) {
-            const type = variant.content_type || variant.contentType;
-            const url = variant.url || variant.src;
-            if (type === 'video/mp4' && url) {
-              videos.push({
-                url: url,
-                bitrate: variant.bitrate || 0
-              });
-            }
-          }
-        }
-      }
-    }
-  }
-  
-  // 2. Fallback check top-level video object
-  if (data.video) {
-    const video = data.video;
-    if (video.variants && Array.isArray(video.variants)) {
-      for (const variant of video.variants) {
-        const type = variant.content_type || variant.contentType || variant.type;
-        const url = variant.url || variant.src;
-        if ((type === 'video/mp4' || type?.includes('mp4')) && url) {
-          videos.push({
-            url: url,
-            bitrate: variant.bitrate || 0
-          });
-        }
-      }
-    } else if (video.url || video.src) {
-      videos.push({
-        url: video.url || video.src,
-        bitrate: 0
-      });
-    }
-  }
-
-  // Deduplicate and sort by bitrate desc
-  const uniqueVideos = [];
-  const urlsSeen = new Set();
-  for (const v of videos) {
-    if (!urlsSeen.has(v.url)) {
-      urlsSeen.add(v.url);
-      uniqueVideos.push(v);
-    }
-  }
-  uniqueVideos.sort((a, b) => b.bitrate - a.bitrate);
-  return uniqueVideos;
-}
 
 // Custom system notifications for async user feedback
 function showNotification(title, message, isError = false) {
@@ -107,38 +46,7 @@ function showNotification(title, message, isError = false) {
   });
 }
 
-// Helper to format date for filename: YYYY-MM-DD
-function getFormattedDate() {
-  const d = new Date();
-  const month = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${d.getFullYear()}-${month}-${day}`;
-}
 
-// Helper to get a clean quality label (e.g. 720p)
-function getCleanResolution(url) {
-  const match = url.match(/\/vid\/(\d+x\d+)\//);
-  if (match) {
-    const res = match[1];
-    const parts = res.split('x');
-    const minDim = Math.min(parseInt(parts[0]), parseInt(parts[1]));
-    return `${minDim}p`;
-  }
-  return 'MP4';
-}
-
-// Resolve custom filename based on template
-function resolveFilename(template, username, tweetId, quality) {
-  let filename = template || 'x-[username]-[tweet_id]';
-  filename = filename.replace(/\[username\]/g, username || 'twitter');
-  filename = filename.replace(/\[tweet_id\]/g, tweetId || '');
-  filename = filename.replace(/\[date\]/g, getFormattedDate());
-  filename = filename.replace(/\[quality\]/g, quality || '');
-  
-  // Sanitize for file system rules
-  filename = filename.replace(/[\\/:*?"<>|]/g, '_');
-  return filename + '.mp4';
-}
 
 // Download handling logic
 async function handleDownload(url) {
