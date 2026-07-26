@@ -360,15 +360,30 @@ document.addEventListener('DOMContentLoaded', () => {
 
     showStatus('Preparing download...', 'info');
 
-    if (typeof chrome !== 'undefined' && chrome.downloads) {
-      chrome.downloads.download({
+    if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.sendMessage) {
+      // Delegate download to background script to avoid popup close dialog cancel issues
+      chrome.runtime.sendMessage({
+        action: 'triggerBackgroundDownload',
         url: selectedUrl,
-        filename: filename,
-        saveAs: true // This will open the standard "Save As" file dialog picker!
-      }, (downloadId) => {
-        if (chrome.runtime.lastError) {
-          console.error(chrome.runtime.lastError);
-          showStatus('Download failed to start.', 'warning');
+        filename: filename
+      }, (response) => {
+        if (chrome.runtime.lastError || (response && !response.success)) {
+          console.error('Background download failed, attempting popup download fallback:', chrome.runtime.lastError || response?.error);
+          
+          // Fallback to popup download if background message fails
+          if (chrome.downloads) {
+            chrome.downloads.download({
+              url: selectedUrl,
+              filename: filename,
+              saveAs: true
+            }, (downloadId) => {
+              if (chrome.runtime.lastError) {
+                showStatus('Download failed to start.', 'warning');
+              } else {
+                showStatus('Ready. Paste a tweet link to download.', 'ready');
+              }
+            });
+          }
         } else {
           showStatus('Ready. Paste a tweet link to download.', 'ready');
         }

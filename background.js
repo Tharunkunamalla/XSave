@@ -115,3 +115,22 @@ async function handleDownload(url) {
     showNotification("XSave Download Error", errorMessage, true);
   }
 }
+
+// Listen for messages from popup to trigger background downloads (avoids popup close cancel issues)
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (message.action === 'triggerBackgroundDownload') {
+    chrome.downloads.download({
+      url: message.url,
+      filename: message.filename,
+      saveAs: true
+    }, (downloadId) => {
+      if (chrome.runtime.lastError) {
+        console.error(chrome.runtime.lastError);
+        sendResponse({ success: false, error: chrome.runtime.lastError.message });
+      } else {
+        sendResponse({ success: true, downloadId: downloadId });
+      }
+    });
+    return true; // Keep sendResponse channel open for async callback
+  }
+});
