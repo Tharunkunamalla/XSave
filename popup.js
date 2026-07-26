@@ -31,6 +31,9 @@ document.addEventListener('DOMContentLoaded', () => {
   const downloadsList = document.getElementById('downloads-list');
   const btnClearHistory = document.getElementById('btn-clear-history');
   const btnSettings = document.getElementById('btn-settings');
+  const btnFallbackCobalt = document.getElementById('btn-fallback-cobalt');
+  const btnManualToggle = document.getElementById('btn-manual-toggle');
+  const manualStepsContent = document.getElementById('manual-steps-content');
 
   let resolvedVideos = [];
   let tweetDetails = null;
@@ -68,6 +71,35 @@ document.addEventListener('DOMContentLoaded', () => {
         chrome.runtime.openOptionsPage();
       } else {
         window.open('options.html', '_blank');
+      }
+    });
+  }
+
+  // Open Cobalt fallback page and copy URL to clipboard
+  if (btnFallbackCobalt) {
+    btnFallbackCobalt.addEventListener('click', async () => {
+      const url = tweetUrlInput.value.trim();
+      if (url) {
+        try {
+          await navigator.clipboard.writeText(url);
+        } catch (e) {
+          console.error('Failed to copy URL to clipboard:', e);
+        }
+        window.open('https://cobalt.tools/', '_blank');
+      }
+    });
+  }
+
+  // Toggle manual DevTools guide visibility
+  if (btnManualToggle && manualStepsContent) {
+    btnManualToggle.addEventListener('click', () => {
+      const isOpen = !manualStepsContent.classList.contains('hidden');
+      if (isOpen) {
+        manualStepsContent.classList.add('hidden');
+        btnManualToggle.classList.remove('open');
+      } else {
+        manualStepsContent.classList.remove('hidden');
+        btnManualToggle.classList.add('open');
       }
     });
   }
@@ -231,7 +263,18 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     } catch (err) {
       console.error(err);
-      showError('Analysis Failed', err.message || 'An unexpected error occurred while resolving the video.');
+      let errorTitle = 'Analysis Failed';
+      let errorBody = err.message || 'An unexpected error occurred while resolving the video.';
+
+      if (err.message.includes('404') || err.message.toLowerCase().includes('not found')) {
+        errorTitle = 'Restricted / Private Post';
+        errorBody = 'This tweet is either private, deleted, or contains age-restricted media. Unauthenticated API access is blocked.';
+      } else if (err.message.toLowerCase().includes('deleted') || err.message.toLowerCase().includes('unavailable')) {
+        errorTitle = 'Post Unavailable';
+        errorBody = 'This post has been deleted or contains sensitive content. Try downloading via the Cobalt fallback below.';
+      }
+
+      showError(errorTitle, errorBody);
     } finally {
       showLoader(false);
     }
