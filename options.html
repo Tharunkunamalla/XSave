@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>XSave Settings</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <div class="settings-container">
+    <!-- Header -->
+    <header class="settings-header">
+      <div class="logo-wrapper">
+        <svg class="logo-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <h1 class="logo-text">XSave Settings</h1>
+      </div>
+      <span class="badge">Configuration</span>
+    </header>
+
+    <!-- Main Form -->
+    <main class="settings-content">
+      <!-- Auto-Save Status Banner -->
+      <div id="status-banner" class="status-banner hidden">
+        <svg class="success-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
+        <span id="status-text">Settings saved successfully</span>
+      </div>
+
+      <!-- General Section -->
+      <section class="settings-section">
+        <h2 class="section-title">General Settings</h2>
+        
+        <div class="setting-item">
+          <div class="setting-info">
+            <label class="setting-label">Auto-Download Mode</label>
+            <p class="setting-description">Bypasses the popup preview and downloads the highest quality video immediately when you click the extension toolbar icon on a video tweet.</p>
+          </div>
+          <div class="setting-control">
+            <label class="switch">
+              <input type="checkbox" id="auto-download">
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- Naming Customizer Section -->
+      <section class="settings-section">
+        <h2 class="section-title">File Naming Format</h2>
+        
+        <div class="setting-item vertical">
+          <div class="setting-info">
+            <label for="filename-template" class="setting-label">Filename Template</label>
+            <p class="setting-description">Customize the structure of downloaded MP4 files. Do not include extension.</p>
+          </div>
+          
+          <div class="input-wrapper">
+            <input type="text" id="filename-template" placeholder="x-[username]-[tweet_id]" spellcheck="false" autocomplete="off">
+            <button id="btn-reset-filename" class="btn-secondary-small" title="Reset to default">Reset</button>
+          </div>
+          
+          <!-- Placeholders guide -->
+          <div class="placeholder-guide">
+            <span class="guide-tag" data-tag="[username]">[username]</span>
+            <span class="guide-tag" data-tag="[tweet_id]">[tweet_id]</span>
+            <span class="guide-tag" data-tag="[date]">[date]</span>
+            <span class="guide-tag" data-tag="[quality]">[quality]</span>
+          </div>
+
+          <!-- Real-time Interactive Preview -->
+          <div class="preview-box">
+            <span class="preview-label">Live Filename Preview</span>
+            <div class="preview-content">
+              <svg class="file-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+              </svg>
+              <span id="filename-preview" class="filename-preview">x-SpaceX-1725940381048-720p.mp4</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- In-Page Injection Section -->
+      <section class="settings-section">
+        <h2 class="section-title">On-Page Features</h2>
+        
+        <div class="setting-item">
+          <div class="setting-info">
+            <label class="setting-label">Enable On-Page Download Button</label>
+            <p class="setting-description">Injects a direct download button inside Twitter/X tweet feeds for quick downloading.</p>
+          </div>
+          <div class="setting-control">
+            <label class="switch">
+              <input type="checkbox" id="in-page-button">
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- Actions -->
+      <div class="actions-section">
+        <button id="btn-save" class="btn-primary">Save Settings</button>
+      </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="settings-footer">
+      <p>XSave Extension &bull; Settings panel is synced with your Chrome account.</p>
+    </footer>
+  </div>
+
+  <script src="options.js"></script>
+</body>
+</html>
