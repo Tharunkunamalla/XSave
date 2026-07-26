@@ -14,9 +14,7 @@
     <!-- Header -->
     <header class="app-header">
       <div class="logo-wrapper">
-        <svg class="logo-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
+        <img class="logo-icon" src="icons/icon48.png" alt="XSave Logo">
         <span class="logo-text">XSave</span>
       </div>
       <div class="header-actions">
@@ -75,17 +73,49 @@
       </div>
 
       <!-- Error State -->
-      <div id="error-container" class="error-container hidden">
-        <div class="error-icon">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"></circle>
-            <line x1="12" y1="8" x2="12" y2="12"></line>
-            <line x1="12" y1="16" x2="12.01" y2="16"></line>
-          </svg>
+      <div id="error-container" class="error-container-wrapper hidden">
+        <div class="error-card">
+          <div class="error-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="8" x2="12" y2="12"></line>
+              <line x1="12" y1="16" x2="12.01" y2="16"></line>
+            </svg>
+          </div>
+          <div class="error-message">
+            <h4 id="error-title">Analysis Failed</h4>
+            <p id="error-body">Could not resolve a video from this URL. Make sure the tweet has a video and is public.</p>
+          </div>
         </div>
-        <div class="error-message">
-          <h4 id="error-title">Analysis Failed</h4>
-          <p id="error-body">Could not resolve a video from this URL. Make sure the tweet has a video and is public.</p>
+        
+        <!-- Alternate Extraction Fallback UI -->
+        <div id="error-fallback-actions" class="error-fallback-actions">
+          <div class="fallback-header">Alternate Download Methods</div>
+          <button id="btn-fallback-cobalt" class="btn-fallback full-width">
+            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+              <polyline points="15 3 21 3 21 9"></polyline>
+              <line x1="10" y1="14" x2="21" y2="3"></line>
+            </svg>
+            <span>Try Cobalt Downloader</span>
+          </button>
+          
+          <div class="collapsible-wrapper">
+            <button id="btn-manual-toggle" class="btn-manual-toggle">
+              <span>View Manual DevTools Method</span>
+              <svg class="chevron-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+            </button>
+            <div id="manual-steps-content" class="manual-steps-content hidden">
+              <ol class="steps-list">
+                <li>Right-click anywhere on the Twitter page and click <strong>Inspect</strong>.</li>
+                <li>Go to the <strong>Network</strong> tab and filter by search term: <code>.mp4</code>.</li>
+                <li>Start playing the video on Twitter/X to capture the media stream.</li>
+                <li>Double-click the highest-size <code>.mp4</code> URL in the Network list to download it directly.</li>
+              </ol>
+            </div>
+          </div>
         </div>
       </div>
 
