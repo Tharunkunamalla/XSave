@@ -111,7 +111,8 @@ body {
   color: var(--text-secondary);
   border-left: 3px solid var(--primary);
   padding-left: 12px;
-  margin-bottom: 6px;
+  /* margin-bottom: 6px; */
+  margin-top: 15px;
 }
 
 /* Setting Item */
