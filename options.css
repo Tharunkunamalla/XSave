@@ -47,12 +47,12 @@ body {
   background: rgba(15, 23, 42, 0.4);
   border: 1px solid var(--card-border);
   border-radius: var(--border-radius-lg);
-  padding: 30px;
+  padding: 32px;
   backdrop-filter: blur(20px);
   box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 32px;
 }
 
 /* Header */
@@ -104,14 +104,14 @@ body {
 }
 
 .section-title {
-  font-size: 0.95rem;
+  font-size: 0.85rem;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.08em;
   color: var(--text-secondary);
   border-left: 3px solid var(--primary);
-  padding-left: 10px;
-  margin-bottom: 4px;
+  padding-left: 12px;
+  margin-bottom: 6px;
 }
 
 /* Setting Item */
@@ -119,11 +119,11 @@ body {
   background: var(--card-bg);
   border: 1px solid var(--card-border);
   border-radius: var(--border-radius-md);
-  padding: 18px;
+  padding: 22px 24px;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 20px;
+  gap: 24px;
   transition: var(--transition-smooth);
 }
 
@@ -135,13 +135,13 @@ body {
 .setting-item.vertical {
   flex-direction: column;
   align-items: stretch;
-  gap: 14px;
+  gap: 18px;
 }
 
 .setting-info {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
   flex: 1;
 }
 
@@ -214,7 +214,7 @@ input:checked + .slider:before {
 /* Inputs & Buttons */
 .input-wrapper {
   display: flex;
-  gap: 10px;
+  gap: 12px;
 }
 
 #filename-template {
@@ -259,7 +259,7 @@ input:checked + .slider:before {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  padding-bottom: 4px;
+  padding-bottom: 8px;
 }
 
 .guide-tag {
@@ -286,17 +286,17 @@ input:checked + .slider:before {
   background: rgba(15, 23, 42, 0.4);
   border: 1px dashed rgba(255, 255, 255, 0.15);
   border-radius: var(--border-radius-md);
-  padding: 12px 14px;
+  padding: 16px 18px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 
 .preview-label {
-  font-size: 0.7rem;
+  font-size: 0.65rem;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.08em;
   color: var(--text-muted);
 }
 
@@ -323,7 +323,7 @@ input:checked + .slider:before {
 .actions-section {
   display: flex;
   justify-content: flex-end;
-  padding-top: 10px;
+  padding-top: 20px;
   border-top: 1px solid var(--card-border);
 }
 
@@ -353,8 +353,8 @@ input:checked + .slider:before {
 .status-banner {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 12px 16px;
+  gap: 12px;
+  padding: 14px 18px;
   border-radius: var(--border-radius-md);
   background: rgba(16, 185, 129, 0.08);
   border: 1px solid rgba(16, 185, 129, 0.15);
@@ -383,6 +383,6 @@ input:checked + .slider:before {
   text-align: center;
   font-size: 0.75rem;
   color: var(--text-muted);
-  padding-top: 10px;
+  padding-top: 20px;
   border-top: 1px solid rgba(255, 255, 255, 0.03);
 }
