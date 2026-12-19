@@ -1,6 +1,6 @@
 import { 
   getTweetId, 
-  getToken, 
+  fetchTweetData,
   extractVideos, 
   getCleanResolution, 
   resolveFilename 
@@ -59,22 +59,7 @@ async function handleDownload(url) {
   showNotification("XSave", "Analyzing tweet and searching for video...");
 
   try {
-    const token = getToken(tweetId);
-    const apiUrl = `https://cdn.syndication.twimg.com/tweet-result?id=${tweetId}&token=${token}`;
-
-    const response = await fetch(apiUrl);
-    if (!response.ok) {
-      if (response.status === 404) {
-        throw new Error("Tweet not found. It might be deleted or private.");
-      } else {
-        throw new Error(`API error (status: ${response.status})`);
-      }
-    }
-
-    const data = await response.json();
-    if (data.__typename === "TweetTombstone") {
-      throw new Error("This post has been deleted or is unavailable.");
-    }
+    const data = await fetchTweetData(tweetId);
 
     const videos = extractVideos(data);
     if (videos.length === 0) {

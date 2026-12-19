@@ -11,6 +11,114 @@ export function getToken(id) {
   return ((Number(id) / 1e15) * Math.PI).toString(36).replace(/(0+|\.)/g, '');
 }
 
+function normalizeFxTwitter(fx) {
+  const tweet = fx?.tweet;
+  if (!tweet) return null;
+
+  const videos = tweet.media?.videos || [];
+  const mediaDetails = videos.map((v) => ({
+    type: v.type === 'gif' ? 'animated_gif' : 'video',
+    media_url_https: v.thumbnail_url || '',
+    video_info: {
+      variants: (v.formats && v.formats.length > 0)
+        ? v.formats.map((f) => ({
+            content_type: f.container === 'mp4' || !f.container ? 'video/mp4' : f.container,
+            url: f.url,
+            bitrate: f.bitrate || 0
+          }))
+        : (v.url ? [{ content_type: 'video/mp4', url: v.url, bitrate: 0 }] : [])
+    }
+  }));
+
+  return {
+    id_str: tweet.id || '',
+    text: tweet.text || '',
+    user: {
+      name: tweet.author?.name || 'Twitter User',
+      screen_name: tweet.author?.screen_name || 'twitter',
+      profile_image_url_https: tweet.author?.avatar_url || ''
+    },
+    mediaDetails
+  };
+}
+
+function normalizeVxTwitter(vx) {
+  if (!vx) return null;
+
+  const mediaExtended = vx.media_extended || [];
+  const mediaDetails = mediaExtended
+    .filter((m) => m.type === 'video' || m.type === 'gif')
+    .map((m) => ({
+      type: m.type === 'gif' ? 'animated_gif' : 'video',
+      media_url_https: m.thumbnail_url || '',
+      video_info: {
+        variants: m.url ? [{ content_type: 'video/mp4', url: m.url, bitrate: 0 }] : []
+      }
+    }));
+
+  return {
+    id_str: vx.tweetID || '',
+    text: vx.text || '',
+    user: {
+      name: vx.user_name || 'Twitter User',
+      screen_name: vx.user_screen_name || 'twitter',
+      profile_image_url_https: vx.user_profile_image_url || ''
+    },
+    mediaDetails
+  };
+}
+
+export async function fetchTweetData(tweetId) {
+  const token = getToken(tweetId);
+  const syndicationUrl = `https://cdn.syndication.twimg.com/tweet-result?id=${tweetId}&lang=en&token=${token}`;
+  let lastError = null;
+
+  // 1. Primary: Twitter Syndication API
+  try {
+    const response = await fetch(syndicationUrl);
+    if (response.ok) {
+      const data = await response.json();
+      if (data.__typename === 'TweetTombstone') {
+        throw new Error('This post has been deleted or is unavailable.');
+      }
+      return data;
+    }
+    lastError = new Error(
+      response.status === 404
+        ? 'Tweet not found. It might be deleted or from a private account.'
+        : `Syndication API returned status ${response.status}`
+    );
+  } catch (err) {
+    lastError = err;
+  }
+
+  // 2. Fallback: FixTweet (fxtwitter) API
+  try {
+    const fxRes = await fetch(`https://api.fxtwitter.com/status/${tweetId}`);
+    if (fxRes.ok) {
+      const fxJson = await fxRes.json();
+      const normalized = normalizeFxTwitter(fxJson);
+      if (normalized) return normalized;
+    }
+  } catch (err) {
+    console.warn('fxtwitter fallback failed:', err);
+  }
+
+  // 3. Fallback: vxtwitter API
+  try {
+    const vxRes = await fetch(`https://api.vxtwitter.com/Twitter/status/${tweetId}`);
+    if (vxRes.ok) {
+      const vxJson = await vxRes.json();
+      const normalized = normalizeVxTwitter(vxJson);
+      if (normalized) return normalized;
+    }
+  } catch (err) {
+    console.warn('vxtwitter fallback failed:', err);
+  }
+
+  throw lastError || new Error('Failed to fetch tweet data from all APIs.');
+}
+
 export function getFormattedDate() {
   const d = new Date();
   const month = String(d.getMonth() + 1).padStart(2, '0');
