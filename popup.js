@@ -1,7 +1,7 @@
 import { 
   isTwitterUrl, 
   getTweetId, 
-  getToken, 
+  fetchTweetData,
   extractVideos, 
   getCachedTweet, 
   cacheTweet, 
@@ -241,24 +241,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (cachedData) {
         data = cachedData;
       } else {
-        const token = getToken(tweetId);
-        const apiUrl = `https://cdn.syndication.twimg.com/tweet-result?id=${tweetId}&token=${token}`;
-        
-        const response = await fetch(apiUrl);
-        if (!response.ok) {
-          if (response.status === 404) {
-            throw new Error('Tweet not found. It might be deleted or from a private account.');
-          } else {
-            throw new Error(`Syndication API returned status ${response.status}`);
-          }
-        }
-
-        data = await response.json();
-        
-        // Check if deleted (Tombstone response)
-        if (data.__typename === 'TweetTombstone') {
-          throw new Error('This post has been deleted or is unavailable.');
-        }
+        data = await fetchTweetData(tweetId);
 
         // Cache it
         cacheTweet(tweetId, data);

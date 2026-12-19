@@ -21,6 +21,8 @@
   },
   "host_permissions": [
     "https://cdn.syndication.twimg.com/*",
+    "https://api.fxtwitter.com/*",
+    "https://api.vxtwitter.com/*",
     "https://*.twitter.com/*",
     "https://*.x.com/*",
     "https://*.twimg.com/*"
