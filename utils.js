@@ -68,55 +68,66 @@ function normalizeVxTwitter(vx) {
   };
 }
 
+function fetchWithTimeout(url, timeoutMs = 6000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  return fetch(url, { signal: controller.signal }).finally(() => clearTimeout(timer));
+}
+
 export async function fetchTweetData(tweetId) {
   const token = getToken(tweetId);
   const syndicationUrl = `https://cdn.syndication.twimg.com/tweet-result?id=${tweetId}&lang=en&token=${token}`;
-  let lastError = null;
 
-  // 1. Primary: Twitter Syndication API
-  try {
-    const response = await fetch(syndicationUrl);
-    if (response.ok) {
-      const data = await response.json();
-      if (data.__typename === 'TweetTombstone') {
-        throw new Error('This post has been deleted or is unavailable.');
-      }
-      return data;
+  const trySyndication = async () => {
+    const response = await fetchWithTimeout(syndicationUrl);
+    if (!response.ok) {
+      throw new Error(
+        response.status === 404
+          ? 'Tweet not found. It might be deleted or from a private account.'
+          : `Syndication API returned status ${response.status}`
+      );
     }
-    lastError = new Error(
-      response.status === 404
-        ? 'Tweet not found. It might be deleted or from a private account.'
-        : `Syndication API returned status ${response.status}`
-    );
-  } catch (err) {
-    lastError = err;
-  }
-
-  // 2. Fallback: FixTweet (fxtwitter) API
-  try {
-    const fxRes = await fetch(`https://api.fxtwitter.com/status/${tweetId}`);
-    if (fxRes.ok) {
-      const fxJson = await fxRes.json();
-      const normalized = normalizeFxTwitter(fxJson);
-      if (normalized) return normalized;
+    const data = await response.json();
+    if (data.__typename === 'TweetTombstone') {
+      throw new Error('This post has been deleted or is unavailable.');
     }
-  } catch (err) {
-    console.warn('fxtwitter fallback failed:', err);
-  }
+    return data;
+  };
 
-  // 3. Fallback: vxtwitter API
-  try {
-    const vxRes = await fetch(`https://api.vxtwitter.com/Twitter/status/${tweetId}`);
-    if (vxRes.ok) {
-      const vxJson = await vxRes.json();
-      const normalized = normalizeVxTwitter(vxJson);
-      if (normalized) return normalized;
+  const tryFxTwitter = async () => {
+    const fxRes = await fetchWithTimeout(`https://api.fxtwitter.com/status/${tweetId}`);
+    if (!fxRes.ok) {
+      throw new Error(`fxtwitter returned status ${fxRes.status}`);
     }
-  } catch (err) {
-    console.warn('vxtwitter fallback failed:', err);
-  }
+    const fxJson = await fxRes.json();
+    const normalized = normalizeFxTwitter(fxJson);
+    if (!normalized) {
+      throw new Error('fxtwitter returned empty tweet data.');
+    }
+    return normalized;
+  };
 
-  throw lastError || new Error('Failed to fetch tweet data from all APIs.');
+  const tryVxTwitter = async () => {
+    const vxRes = await fetchWithTimeout(`https://api.vxtwitter.com/Twitter/status/${tweetId}`);
+    if (!vxRes.ok) {
+      throw new Error(`vxtwitter returned status ${vxRes.status}`);
+    }
+    const vxJson = await vxRes.json();
+    const normalized = normalizeVxTwitter(vxJson);
+    if (!normalized) {
+      throw new Error('vxtwitter returned empty tweet data.');
+    }
+    return normalized;
+  };
+
+  try {
+    // Race all three APIs in parallel so whichever responds fastest wins
+    return await Promise.any([trySyndication(), tryFxTwitter(), tryVxTwitter()]);
+  } catch (aggregateErr) {
+    const errors = aggregateErr?.errors || [];
+    const lastError = errors[0] || aggregateErr;
+    throw new Error(lastError?.message || 'Failed to fetch tweet data from all APIs.');
+  }
 }
 
 export function getFormattedDate() {

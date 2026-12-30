@@ -37,6 +37,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   let resolvedVideos = [];
   let tweetDetails = null;
+  let currentAnalysisId = 0;
   let userSettings = {
     filenameTemplate: 'x-[username]-[tweet_id]',
     inPageButton: true
@@ -230,6 +231,7 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
+    const analysisId = ++currentAnalysisId;
     showLoader(true);
     hideCardAndErrors();
 
@@ -247,6 +249,8 @@ document.addEventListener('DOMContentLoaded', () => {
         cacheTweet(tweetId, data);
       }
 
+      if (analysisId !== currentAnalysisId) return;
+
       tweetDetails = data;
       resolvedVideos = extractVideos(data);
 
@@ -257,6 +261,7 @@ document.addEventListener('DOMContentLoaded', () => {
       renderPreviewCard();
 
     } catch (err) {
+      if (analysisId !== currentAnalysisId) return;
       console.error(err);
       let errorTitle = 'Analysis Failed';
       let errorBody = err.message || 'An unexpected error occurred while resolving the video.';
@@ -271,7 +276,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
       showError(errorTitle, errorBody);
     } finally {
-      showLoader(false);
+      if (analysisId === currentAnalysisId) {
+        showLoader(false);
+      }
     }
   }
 
